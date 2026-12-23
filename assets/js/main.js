@@ -1,5 +1,6 @@
 import { cart } from './cart.js';
 import { init } from './features.js';
+import { play } from './clicks.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, light = innerWidth < 820, html = document.documentElement;
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255))})`;
@@ -18,7 +19,7 @@ const ptr = { x: null, y: 0, lx: 0, ly: 0 };
 function measure() {
   H = innerHeight; for (const s of secs) s.top = s.el.getBoundingClientRect().top + scrollY;
   letters.forEach(l => { l.style.transform = ''; const r = l.getBoundingClientRect(); l._x = r.left + r.width / 2; });
-  words = $$('main h1:not(.float),main h2,main h3,main .huge,main .lead,main .row .btn,.hero .btn,.trio p,.foot .huge,.foot-links div').filter(e => !e.closest('.solid')).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return [r.left, r.top + scrollY, r.right, r.bottom + scrollY]; }).filter(r => r[2] > r[0]);
+  words = $$('main h1:not(.float),main h2,main h3,main .huge,main .lead,main .row .btn,.hero .btn,.trio p,.foot .huge,.foot-links div').filter(e => !e.closest('.solid,.orbit')).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return [r.left, r.top + scrollY, r.right, r.bottom + scrollY]; }).filter(r => r[2] > r[0]);
 }
 function fit() { measure(); fluid?.resize(canvas.clientWidth, canvas.clientHeight); }
 const sized = new ResizeObserver(measure);
@@ -77,11 +78,13 @@ if (!framed) { history.scrollRestoration = 'auto'; addEventListener('popstate', 
 addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
 html.addEventListener('pointerleave', () => { ptr.x = null; });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.x = null; });
+const inkAt = y => { const k = secs.findIndex(s => s.top - scrollY > y), c = secs[k < 0 ? secs.length - 1 : Math.max(0, k - 1)].cur; return c[0] * .3 + c[1] * .6 + c[2] * .1 < .3 ? 'dark' : 'light'; };
 addEventListener('click', e => {
-  if (!fluid || calm || !e.clientX || e.target.closest('a,button,input,select,label,textarea,dialog,canvas,summary,.solid')) return;
-  fluid.pourAt(e.clientX, e.clientY); setTimeout(() => fluid.leap(7, e.clientX), 320);
+  if (!e.clientX || e.target.closest('input,select,textarea,label,dialog,.arena')) return;
+  const pressed = e.target.closest('a,button,summary,.solid');
+  play(e.clientX, e.clientY, { small: !!pressed, on: e.target.closest('.solid') ? 'light' : inkAt(e.clientY), fluid: calm ? null : fluid });
 });
-document.addEventListener('fluid:toss', e => { const r = e.detail.getBoundingClientRect(); fluid?.toss(r.left + r.width / 2, r.top, 9); });
+document.addEventListener('fluid:toss', e => { const r = e.detail.getBoundingClientRect(); fluid?.toss(r.left + r.width / 2, r.top, 6); });
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -109,5 +112,5 @@ boot(); cart.paint();
 // Without WebGL every section simply keeps its own flat colour.
 import('./fluid.js').then(m => m.createFluid(canvas, light, calm)).then(f => {
   fluid = f; html.classList.add('gl'); fit(); addEventListener('resize', fit); document.fonts.ready.then(measure); requestAnimationFrame(frame);
-  if (!calm && letters.length) setTimeout(() => { fluid.pourAt(innerWidth * .56, -20, 1.5); setTimeout(() => fluid.leap(16), 700); }, 900);
+  if (!calm && letters.length) setTimeout(() => { fluid.pourAt(innerWidth * .56, -20, 1.5); setTimeout(() => fluid.leap(5), 700); }, 900);
 }).catch(e => { canvas.remove(); console.warn('Liquid unavailable:', e.message); });

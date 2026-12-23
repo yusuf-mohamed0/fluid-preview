@@ -80,7 +80,7 @@ export async function createFluid(canvas, light, still) {
 
   /* beans */
   const kinds = await Promise.all([loadBean(1, light), loadBean(2, light)]);
-  const N = light ? 54 : 120;
+  const N = light ? 54 : 120, SHOW = light ? 18 : 42; // the rest only join in to build the giant bean
   const roastU = { rc: { value: new THREE.Color() }, ra: { value: 0 } };
   const beans = kinds.map(k => {
     const m = new THREE.MeshPhysicalMaterial({ map: k.col, normalMap: k.nrm, roughnessMap: k.rgh, roughness: 1, clearcoat: .22, clearcoatRoughness: .3 });
@@ -119,9 +119,11 @@ export async function createFluid(canvas, light, still) {
       renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 2 : 1.75)); renderer.setSize(w, h, false);
       cam.right = w; cam.bottom = -h; cam.updateProjectionMatrix();
     },
-    leap(n = 12, x) { let k = 0; for (const b of B) if (k < n && b.wet && (x === undefined || Math.abs(b.x - x) < W * .2)) { b.vy = -650 - R() * 550; b.vx += (R() - .5) * 400; b.wa = (R() - .5) * 16; b.wc = (R() - .5) * 16; b.wet = false; k++; } },
+    leap(n = 12, x) { let k = 0; for (const b of B) if (k < n && b.wet && (x === undefined || Math.abs(b.x - x) < W * .25)) { b.vy = -420 - R() * 280; b.vx += (R() - .5) * 180; b.wa = (R() - .5) * 7; b.wc = (R() - .5) * 7; b.wet = false; k++; } },
     // beans tossed up from a point, used when something is added to the order
-    toss(x, y, n = 10) { for (let i = 0; i < n; i++) { const b = B[(R() * N) | 0]; Object.assign(b, { x, y, vx: (R() - .5) * 700, vy: -400 - R() * 500, wet: false, wa: (R() - .5) * 18, wc: (R() - .5) * 18, free: .9 }); } },
+    toss(x, y, n = 10) { for (let i = 0; i < n; i++) { const b = B[(R() * SHOW) | 0]; Object.assign(b, { x, y, vx: (R() - .5) * 420, vy: -360 - R() * 260, wet: false, wa: (R() - .5) * 18, wc: (R() - .5) * 18, free: .9 }); } },
+    // a wave that rolls outwards from x
+    wave(x) { const c = col(x); for (let k = 0; k < 9; k++) setTimeout(() => { for (const q of [c - k * 4, c + k * 4]) for (let i = -3; i <= 3; i++) if (v[q + i] !== undefined) v[q + i] -= 230 * (1 - k / 11) * (1 - Math.abs(i) / 4); }, k * 55); },
     // a small drip shaken off the pointer
     drip(x, y, vx) { if (!still) Object.assign(D[di = (di + 1) % DROPS], { x, y, vx: vx * 6 + (R() - .5) * 60, vy: -40 - R() * 80, s: 2 + R() * 3 }); },
     pourAt(x, y, s = .8) { Object.assign(pour, { on: s, x, y, tip: 0, tail: 0 }); },
@@ -130,7 +132,7 @@ export async function createFluid(canvas, light, still) {
       if (!still) time += dt;
       const jumped = Math.abs(f.B - st.B - -f.dy) > 200; st.B = f.B; const last = f.B > 9e3;
       if (!still) {
-        const kick = clamp(f.dy, -60, 60) * .9;
+        const kick = clamp(f.dy, -50, 50) * .5;
         for (let n = 0; n < 2; n++) {
           for (let i = 0; i < COLS; i++) {
             const l = d[Math.max(0, i - 1)], r = d[Math.min(COLS - 1, i + 1)];
@@ -152,7 +154,7 @@ export async function createFluid(canvas, light, still) {
 
       const floor = H - 18;
       for (let i = 0; i < N; i++) {
-        const b = B[i]; b.y -= f.dy; b.free = Math.max(0, (b.free || 0) - dt); let big = 1;
+        const b = B[i]; b.y -= f.dy; b.free = Math.max(0, (b.free || 0) - dt); let big = i < SHOW ? 1 : 0;
         if (f.gather && !b.free) {
           // sit on the surface of one huge bean
           const h = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - h * h), a = i * 2.39996;
@@ -161,6 +163,7 @@ export async function createFluid(canvas, light, still) {
           const k = turn, X = x * Math.cos(k) - z * Math.sin(k), Y = x * Math.sin(k) + z * Math.cos(k), L = f.gather.r;
           const tx = f.gather.x + X * L, ty = f.gather.y - (Y * .94 + y * .3) * L;
           b.vx += ((tx - b.x) * 42 - b.vx * 9) * dt; b.vy += ((ty - b.y) * 42 - b.vy * 9) * dt; b.tz = y * L; big = L / (light ? 104 : 150); b.wet = false;
+        } else if (i >= SHOW) { b.vx *= 1 - 3 * dt; b.vy *= 1 - 3 * dt; b.tz = 0; b.wet = false;
         } else if (i % 7 === 0 && (f.B > H + 60 || last) && !b.free) {
           // a few stay at the edges of long sections
           const tx = i % 2 ? W - 10 - b.r * W * .035 : 10 + b.r * W * .035;
@@ -169,28 +172,28 @@ export async function createFluid(canvas, light, still) {
           b.tz = 0;
           const sy = last ? floor : Math.min(surface(b.x), H + 150), depth = b.y - sy + b.size * .15;
           if (depth > 0) {
-            if (!b.wet && b.vy > 260 && !last) { poke(b.x, b.vy * .12, 4); if (time > 2.2 || R() < .25) splash(b.x, sy, 3, b.vy * .55); }
+            if (!b.wet && b.vy > 260 && !last) { poke(b.x, b.vy * .1, 5); if (R() < .4) splash(b.x, sy, 2, b.vy * .5); }
             if (last) {
               b.y = sy - b.size * .15; if (b.vy > 90) { b.vy *= -.5; b.wa *= .6; b.vx *= .8; } else { b.vy = 0; b.vx *= .92; b.wa *= .85; b.wb *= .85; b.wc *= .85; }
             } else {
               if (depth > H * .6) { b.y = sy + 20; b.vy = 0; }
-              b.vy += -(Math.min(depth, 60) * 34 + Math.max(0, depth - 80) * 26) * dt; b.vy *= 1 - 3.4 * dt; b.vx += clamp(surface(b.x + 14) - surface(b.x - 14), -20, 20) * 9 * dt + (R() - .5) * 60 * dt; b.vx *= 1 - 1.1 * dt;
-              b.wa *= 1 - 2 * dt; b.wc *= 1 - 2 * dt;
+              b.vy += -(Math.min(depth, 60) * 34 + Math.max(0, depth - 80) * 26) * dt; b.vy *= 1 - 3.4 * dt; b.vx += clamp(surface(b.x + 14) - surface(b.x - 14), -20, 20) * 9 * dt + (R() - .5) * 16 * dt; b.vx *= 1 - 1.5 * dt;
+              b.wa *= 1 - 2.4 * dt; b.wb *= 1 - 1.2 * dt; b.wc *= 1 - 2.4 * dt;
             }
             b.wet = true;
-            if (!still && R() < dt * (last ? .5 : .2)) { b.vy = -480 - R() * 620; b.vx = (R() - .5) * 420; b.wa = (R() - .5) * 16; b.wb = (R() - .5) * 8; b.wc = (R() - .5) * 16; b.wet = false; if (!last) { poke(b.x, -45, 4); splash(b.x, sy, 2, 320); } }
-          } else { b.vy += (f.B > H ? 3200 : 1500) * dt; if (depth < -30) b.wet = false; }
+            if (!still && R() < dt * .022) { b.vy = -300 - R() * 240; b.vx = (R() - .5) * 110; b.wa = (R() - .5) * 5; b.wb = (R() - .5) * 2; b.wc = (R() - .5) * 5; b.wet = false; if (!last) { poke(b.x, -28, 5); } }
+          } else { b.vy += (f.B > H ? 1500 : 950) * dt; if (depth < -30) b.wet = false; }
           if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx) * .6; } if (b.x > W - 8) { b.x = W - 8; b.vx = -Math.abs(b.vx) * .6; }
         }
-        if (!still && f.px !== null) { const dx = b.x - f.px, dy = b.y - f.py, l = Math.hypot(dx, dy); if (l < 95) { const k = (95 - l) * 42 * dt / (l + 8); b.vx += dx * k; b.vy += dy * k; b.wc += dx * k * .02; } }
+        if (!still && f.px !== null) { const dx = b.x - f.px, dy = b.y - f.py, l = Math.hypot(dx, dy); if (l < 80) { const k = (80 - l) * 18 * dt / (l + 8); b.vx += dx * k; b.vy += dy * k; b.wc += dx * k * .02; } }
         // keep words readable: beans bounce off the top of text and slide out from behind it
         if (!f.gather && f.avoid) for (const r of f.avoid) {
           const m = b.size * .6, L = r[0] - m, T = r[1] - m, X = r[2] + m, Y = r[3] + m; if (b.x < L || b.x > X || b.y < T || b.y > Y) continue;
-          if (!still && !b.wet && b.vy > 0 && b.y - T < Math.max(26, b.vy * dt * 2)) { b.y = T; b.vy *= -.42; b.vx += (b.x < (L + X) / 2 && L > 30 ? -1 : 1) * (60 + R() * 120); b.wc += b.vx * .02; continue; }
-          if (X - L > W * .72) { b.g = Math.max(.3, (b.g ?? 1) - dt * 8); continue; }
-          const left = X > W - 30 || (L > 30 && b.x - L < X - b.x); if (still) b.x = left ? L : X; else { b.vx += ((left ? L - 8 : X + 8) - b.x) * 60 * dt; b.vx = clamp(b.vx * (1 - 4 * dt), -1100, 1100); b.g = Math.max(.35, (b.g ?? 1) - dt * 6); }
+          if (X - L > W * .72 || r[1] < 170) { b.g = Math.max(.3, (b.g ?? 1) - dt * 8); continue; }
+          if (!still && !b.wet && b.vy > 0 && b.y - T < Math.max(26, b.vy * dt * 2)) { b.y = T; b.vy *= -.25; b.vx += (b.x < (L + X) / 2 && L > 30 ? -1 : 1) * (40 + R() * 50); b.wc += b.vx * .02; continue; }
+          const left = X > W - 30 || (L > 30 && b.x - L < X - b.x); if (still) b.x = left ? L : X; else { b.vx += ((left ? L - 8 : X + 8) - b.x) * 24 * dt; b.vx = clamp(b.vx * (1 - 4 * dt), -420, 420); b.g = Math.max(.35, (b.g ?? 1) - dt * 6); }
         }
-        b.vy = clamp(b.vy, -1500, f.B > H ? 2400 : 1300);
+        b.vy = clamp(b.vy, -1100, f.B > H ? 1300 : 800);
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (!still) { b.a += b.wa * dt; b.b += b.wb * dt; b.c += b.wc * dt; }
         b.g = (b.g ?? 1) + (big - (b.g ?? 1)) * Math.min(1, dt * 5);

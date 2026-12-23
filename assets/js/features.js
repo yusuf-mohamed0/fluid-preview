@@ -72,6 +72,49 @@ if (lab) {
   }); paint();
 }
 
+/* beans in orbit: drag, swipe, arrow keys or buttons; the whole section takes the colour of the bag in front */
+const orbit = $('.orbit');
+if (orbit) {
+  const sec = orbit.closest('section'), items = $$('li', orbit), dots = $$('.beads i', sec), n = items.length, ghost = $('.ghost', orbit), take = $('.take', sec);
+  let pos = calm ? 1 : -.4, goal = 1, speed = 0, drag = null, moved = false, front = -1, W = 1, raf = 0, last = 0;
+  const wrap = d => ((d + n / 2) % n + n) % n - n / 2;
+  const show = i => {
+    if (i === front) return; front = i; const b = BEANS[i]; sec.dataset.bg = b.c; sec.style.setProperty('--bg', b.c); sec.style.setProperty('--bag', b.i);
+    ghost.textContent = b.n; ghost.style.setProperty('--n', Math.max(5, b.n.length)); if (!calm) ghost.animate([{ transform: 'translate(-50%,-38%) scale(.86,1.12)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+    $('.notes', sec).textContent = b.notes; $('.from', sec).textContent = b.o; take.textContent = `Add 250 g, ${money(b.p)}`; dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  const draw = t => {
+    const small = W < 700;
+    items.forEach((li, i) => {
+      const d = wrap(i - pos), a = d / n * Math.PI * 2, z = Math.cos(a), k = (z + 1) / 2, x = Math.sin(a) * W * (small ? .43 : .39), bob = calm ? 0 : Math.sin(t / 1100 + i * 1.7) * 7;
+      li.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(z * (small ? 20 : 34) + bob - 12).toFixed(1)}px,0) rotateY(${(-Math.sin(a) * 38).toFixed(1)}deg) rotate(${(Math.sin(a) * 7).toFixed(1)}deg) scale(${(.36 + .64 * k ** 1.5).toFixed(3)})`;
+      li.style.zIndex = Math.round(k * 100); li.style.filter = k > .93 ? 'none' : `blur(${((1 - k) * 3.2).toFixed(1)}px) brightness(${(.82 + k * .18).toFixed(2)})`;
+    });
+  };
+  const tick = t => {
+    const dt = Math.min(.04, (t - last) / 1000); last = t; if (!sec.isConnected) return;
+    if (!drag) { if (calm) pos = goal; else { speed += ((goal - pos) * 70 - speed * 13) * dt; pos += speed * dt; } }
+    show(((Math.round(pos) % n) + n) % n); draw(t); raf = requestAnimationFrame(tick);
+  };
+  const go = d => { goal = Math.round(goal) + d; };
+  new ResizeObserver(() => { W = orbit.clientWidth; draw(last); }).observe(orbit);
+  new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) { last = performance.now(); raf = requestAnimationFrame(tick); } }).observe(orbit);
+  orbit.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, p: pos, lx: e.clientX, v: 0 }; moved = false; });
+  const move = e => {
+    if (!drag) return; const dx = e.clientX - drag.x; if (!moved && Math.abs(dx) > 7) { moved = true; try { orbit.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } }
+    if (moved) { drag.v = drag.v * .6 + (e.clientX - drag.lx) * .4; drag.lx = e.clientX; pos = drag.p - dx / (W * .3); }
+  };
+  const drop = () => { if (!drag) return; if (moved) { goal = Math.round(pos - Math.max(-1.6, Math.min(1.6, drag.v * .06))); speed = -drag.v * .12; } drag = null; };
+  orbit.addEventListener('pointermove', move); orbit.addEventListener('pointerup', drop); orbit.addEventListener('pointercancel', drop); orbit.addEventListener('lostpointercapture', drop); orbit.addEventListener('pointerleave', e => { if (!moved) drop(e); });
+  // a side bag comes to the front; the front bag opens its page
+  orbit.addEventListener('click', e => { const li = e.target.closest('li'); if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; return; } if (li) { const d = Math.round(wrap(items.indexOf(li) - goal)); if (d) { e.preventDefault(); e.stopPropagation(); go(d); } } });
+  orbit.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
+  orbit.addEventListener('focusin', e => { const i = items.indexOf(e.target.closest('li')); if (i >= 0 && e.target.matches(':focus-visible')) go(Math.round(wrap(i - goal))); });
+  $('.prev', sec).addEventListener('click', () => go(-1)); $('.next', sec).addEventListener('click', () => go(1));
+  take.addEventListener('click', () => { const b = BEANS[front]; cart.add(`${b.n} beans`, '250 g, Whole bean, just once', b.p, take); });
+  show(1);
+}
+
 /* roast dial: drives the 3D beans */
 const dial = $('#roast-dial');
 if (dial) {
