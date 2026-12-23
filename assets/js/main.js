@@ -1,18 +1,9 @@
+import { nav } from './nav.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const small = () => innerWidth <= 820;
-
-/* ---------- navigation ---------- */
-const nav = $('.nav'), toggle = $('.nav-toggle');
-function setNav(open) {
-  nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', open);
-  toggle.textContent = open ? 'Close' : 'Menu'; document.body.style.overflow = open ? 'hidden' : '';
-}
-toggle.addEventListener('click', () => setNav(!nav.classList.contains('open')));
-$$('#nav-links a').forEach(a => a.addEventListener('click', () => setNav(false)));
-addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setNav(false); toggle.focus(); } });
 
 /* ---------- story: words fill in as you scroll ---------- */
 const story = $('[data-words]');
@@ -32,8 +23,11 @@ const words = $$('.w', story);
 const toMix = p => { const n = p.reduce((a, b) => a + b) || 1; return { milk: p[1] / n, foam: p[2] / n, water: p[3] / n, fill: clamp(.35 + n / 160) }; };
 const PARTS = ['Coffee', 'Milk', 'Foam', 'Water'];
 const buttons = $$('#drink-list button');
-const drinks = buttons.map(b => ({ name: $('.n', b).textContent, parts: b.dataset.mix.split(',').map(Number) }));
-const byName = n => toMix(drinks.find(d => d.name === n).parts);
+const percent = p => { const n = p.reduce((a, b) => a + b) || 1; return p.map(v => v / n * 100); };
+const drinks = buttons.map(b => ({ name: $('.n', b).textContent, parts: percent(b.dataset.mix.split(',').map(Number)) }));
+// what the cup holds in the scenes that are not tied to the drinks list
+const SCENE = { espresso: [100, 0, 0, 0], flatWhite: [35, 57, 8, 0], cappuccino: [33, 33, 34, 0], latte: [20, 70, 10, 0] };
+const scene = n => toMix(SCENE[n]);
 let picked = 0, stir = 0;
 buttons.forEach((b, i) => {
   const bar = document.createElement('span'); bar.className = 'bar';
@@ -51,9 +45,9 @@ function readMixer(e) {
   const p = sliders.map(s => +s.value), n = p.reduce((a, b) => a + b), pct = p.map(v => v / n * 100);
   sliders.forEach((s, i) => { s.style.setProperty('--p', (s.value - s.min) / (s.max - s.min) * 100 + '%'); s.previousElementSibling.textContent = Math.round(pct[i]) + '%'; });
   own = toMix(p); own.fill = clamp(.25 + n / 26);
-  const best = drinks.map(d => [d.parts.reduce((a, v, i) => a + (v - pct[i]) ** 2, 0), d.name]).sort((a, b) => a[0] - b[0])[0][1].toLowerCase();
+  const best = !drinks.length ? '' : drinks.map(d => [d.parts.reduce((a, v, i) => a + (v - pct[i]) ** 2, 0), d.name]).sort((a, b) => a[0] - b[0])[0][1];
   if (mixName.textContent !== best) mixName.textContent = best;
-  mixName.parentNode.firstChild.textContent = /^[aeiou]/.test(best) ? 'Closest to an ' : 'Closest to a ';
+  mixName.parentNode.hidden = !best;
   if (e) stir = 1;
 }
 sliders.forEach(s => s.addEventListener('input', readMixer)); readMixer();
@@ -75,7 +69,7 @@ const POSES = {
     visit: P(.1, -.5, .34, .66, .42, 12.2, .12), foot: P(0, .16, .3, .6, .32, 12.46, 0, { saucer: 1 })
   }
 };
-const DAY = [['#54301f', 'Espresso'], ['#96431f', 'Flat white'], ['#4b1f33', 'Cappuccino'], ['#141a33', 'Latte']];
+const DAY = [['#54301f', 'espresso'], ['#96431f', 'flatWhite'], ['#4b1f33', 'cappuccino'], ['#141a33', 'latte']];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const day = $('#day'), chapters = $$('.chapter'), ghost = $('#ghost'), bar = $('#day-bar');
 let stops = [], tints = [], dayTop = 0, dayLen = 1, storyTop = 0, storyH = 1, drinksTop = 0, mixTop = 0, vh = 1, max = 1;
@@ -128,15 +122,15 @@ function layout(y) {
   if (Math.abs(y - navY) > 6) { nav.classList.toggle('away', y > navY && y > vh * .5 && !nav.classList.contains('open')); navY = y; }
 }
 function target(y) {
-  if (y > mixTop - vh * .5) return y > mixTop + vh * 1.1 ? byName('Latte') : own;
-  if (y > drinksTop - vh * .5) return toMix(drinks[picked].parts);
-  if (y > dayTop - vh * .3) return byName(DAY[clamp(Math.floor((y - dayTop) / dayLen * 4 + .1), 0, 3)][1]);
-  return byName('Flat white');
+  if (y > mixTop - vh * .5) return y > mixTop + vh * 1.1 ? scene('latte') : own;
+  if (y > drinksTop - vh * .5) return drinks[picked] ? toMix(drinks[picked].parts) : scene('flatWhite');
+  if (y > dayTop - vh * .3) return scene(DAY[clamp(Math.floor((y - dayTop) / dayLen * 4 + .1), 0, 3)][1]);
+  return scene('flatWhite');
 }
 
 /* ---------- frame loop ---------- */
 measure(); layout(scrollY);
-let cup = null, sy = scrollY, py = sy, last = 0, time = 0, liquid = { ...byName('Flat white'), stir: 0 };
+let cup = null, sy = scrollY, py = sy, last = 0, time = 0, liquid = { ...scene('flatWhite'), stir: 0 };
 const mouse = { x: 0, y: 0, sx: 0, sy: 0 }, canvas = $('#scene');
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 

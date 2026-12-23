@@ -34,7 +34,7 @@
 
 <header class="nav">
   <a class="nav-logo" href="#top" aria-label="Fluid, back to top"><svg aria-hidden="true"><use href="#logo"/></svg></a>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-close="Close">Menu</button>
   <nav id="nav-links" aria-label="Main">
     <a href="#story">Story</a><a href="#day">The day</a><a href="#drinks">Drinks</a><a href="#mix">Mix yours</a><a class="pill" href="#visit">Visit</a>
   </nav>
@@ -68,10 +68,10 @@
   <section class="day" id="day" aria-labelledby="day-title">
     <h2 class="sr" id="day-title">A day at Fluid</h2>
     <div class="day-pin">
-      <article class="chapter" data-hour="07"><p class="time">Morning</p><h3>First <em>pour</em></h3><p>The city is still quiet. One short espresso at the counter, and the day has a direction.</p></article>
-      <article class="chapter" data-hour="12"><p class="time">Midday</p><h3>Sun <em>break</em></h3><p>Ten minutes outside with a flat white. Everything on your list will still be there.</p></article>
-      <article class="chapter" data-hour="18"><p class="time">Evening</p><h3>After <em>hours</em></h3><p>Laptops close, chairs move closer. A cappuccino turns into a second one.</p></article>
-      <article class="chapter" data-hour="22"><p class="time">Night</p><h3>Slow <em>finish</em></h3><p>Lights low, music up a little. Something milky, and nowhere else to be.</p></article>
+      <article class="chapter" data-hour="07"><p class="time">Morning</p><h3 class="h">First <em>pour</em></h3><p>The city is still quiet. One short espresso at the counter, and the day has a direction.</p></article>
+      <article class="chapter" data-hour="12"><p class="time">Midday</p><h3 class="h">Sun <em>break</em></h3><p>Ten minutes outside with a flat white. Everything on your list will still be there.</p></article>
+      <article class="chapter" data-hour="18"><p class="time">Evening</p><h3 class="h">After <em>hours</em></h3><p>Laptops close, chairs move closer. A cappuccino turns into a second one.</p></article>
+      <article class="chapter" data-hour="22"><p class="time">Night</p><h3 class="h">Slow <em>finish</em></h3><p>Lights low, music up a little. Something milky, and nowhere else to be.</p></article>
       <div class="track" aria-hidden="true"><i id="day-bar"></i><b>07</b><b>12</b><b>18</b><b>22</b></div>
     </div>
   </section>
@@ -101,7 +101,7 @@
         <label>Foam <output for="m-foam"></output><input id="m-foam" type="range" min="0" max="10" value="1"></label>
         <label>Water <output for="m-water"></output><input id="m-water" type="range" min="0" max="10" value="0"></label>
       </form>
-      <p class="result" aria-live="polite">Closest to a <strong id="mix-name">flat white</strong></p>
+      <p class="result" aria-live="polite"><span>Closest to</span> <strong id="mix-name">Flat white</strong></p>
     </div>
   </section>
 
