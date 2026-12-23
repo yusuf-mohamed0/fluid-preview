@@ -1,6 +1,7 @@
 import { cart } from './cart.js';
 import { init } from './features.js';
 import { play } from './clicks.js';
+import './guard.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, light = innerWidth < 820, html = document.documentElement;
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255))})`;

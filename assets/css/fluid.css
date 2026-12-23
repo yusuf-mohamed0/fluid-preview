@@ -209,3 +209,8 @@ main{outline:0;transition:opacity .3s}.leaving main,.leaving .foot{opacity:0;poi
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
 .head .lead{margin-top:1.4em}.lead+.btn{margin-top:26px}
+/* nothing to select, drag or save; text fields stay normal */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{pointer-events:none;-webkit-user-drag:none}a{-webkit-user-drag:none}
+@media print{body{display:none}}
