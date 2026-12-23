@@ -32,6 +32,8 @@ if (dlg) {
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 }
 
+/* runs for every page that is opened */
+export function init() {
 /* mood picker: recolours the whole section */
 const mood = $('#mood');
 if (mood) {
@@ -83,7 +85,7 @@ if (dial) {
 /* menu filters */
 const menu = $('#menu-list');
 if (menu) {
-  const q = $('#menu-search'), chips = $$('.filters button'); let tag = 'all';
+  const q = $('#menu-search'), chips = $$('.filters button[data-tag]'); let tag = 'all';
   const paint = () => {
     let n = 0; const s = q.value.trim().toLowerCase();
     for (const li of menu.children) { const ok = (tag === 'all' || li.dataset.t.split(' ').includes(tag)) && li.textContent.toLowerCase().includes(s); li.hidden = !ok; n += ok; }
@@ -91,6 +93,7 @@ if (menu) {
   };
   chips.forEach(c => c.addEventListener('click', () => { tag = c.dataset.tag; chips.forEach(x => x.setAttribute('aria-pressed', x === c)); paint(); }));
   q.addEventListener('input', paint);
+  $('#surprise').addEventListener('click', () => { const on = $$('[data-drink]', menu).filter(b => !b.parentElement.hidden); on[Math.random() * on.length | 0]?.click(); });
 }
 $$('[data-bite]').forEach(b => b.addEventListener('click', () => cart.add(b.dataset.bite, 'From the oven', +b.dataset.p, b)));
 
@@ -118,7 +121,7 @@ if (brew) {
     const i = m.s.findLastIndex(s => t >= s[0]); [...$('#brew-steps').children].forEach((li, k) => { li.classList.toggle('now', k === i && (run || t > 0)); li.classList.toggle('past', k < i); });
     go.textContent = run ? 'Pause' : t >= end() ? 'Start again' : t ? 'Carry on' : 'Start timer';
   };
-  const tick = n => { if (!run) return; t += Math.min(1.5, (n - prev) / 1000); prev = n; if (t >= end()) { t = end(); run = false; } clock(); if (run) requestAnimationFrame(tick); };
+  const tick = n => { if (!run || !brew.isConnected) return; t += Math.min(1.5, (n - prev) / 1000); prev = n; if (t >= end()) { t = end(); run = false; } clock(); if (run) requestAnimationFrame(tick); };
   go.addEventListener('click', () => { if (t >= end()) t = 0; run = !run; prev = performance.now(); clock(); requestAnimationFrame(tick); });
   $('.reset', brew).addEventListener('click', () => { run = false; t = 0; clock(); });
   $$('[data-brew]', brew).forEach(b => b.addEventListener('click', () => { m = BREWS.find(x => x.id === b.dataset.brew); run = false; t = 0; paint(); }));
@@ -147,5 +150,45 @@ if (card) {
   let n = store.get('stamps', 3);
   const paint = () => { [...card.children].forEach((b, i) => { b.classList.toggle('on', i < n); b.setAttribute('aria-pressed', i < n); }); $('#stamp-text').textContent = n >= 8 ? 'Full card. Your next drink is on us.' : `${n} down, ${8 - n} to go.`; $('#stamp-reset').hidden = n < 8; };
   [...card.children].forEach((b, i) => b.addEventListener('click', () => { n = i + 1 === n ? i : i + 1; store.set('stamps', n); paint(); document.dispatchEvent(new CustomEvent('fluid:toss', { detail: b })); }));
+  document.addEventListener('fluid:stamps', () => { if (card.isConnected) { n = store.get('stamps', 3); paint(); } });
   $('#stamp-reset').addEventListener('click', () => { n = 0; store.set('stamps', 0); paint(); }); paint();
+}
+
+/* catch the beans */
+const game = $('#game');
+if (game) {
+  const c = $('canvas', game), g = c.getContext('2d'), go = $('.btn', game), im = new Image(), cup = new Image(); im.src = 'assets/3d/beans-sprite.webp'; cup.src = 'assets/3d/cup-side.webp';
+  const GOAL = 15; let W = 1, H = 1, x = .5, tx = .5, fall = [], pops = [], score = 0, left = 0, last = 0, next = 0, squash = 0;
+  new ResizeObserver(() => { const r = Math.min(devicePixelRatio, 2); W = c.clientWidth; H = c.clientHeight; c.width = W * r; c.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); draw(); }).observe(c);
+  const cw = () => Math.min(150, W * .28);
+  const aim = e => { const r = c.getBoundingClientRect(); tx = Math.min(.95, Math.max(.05, (e.clientX - r.left) / r.width)); };
+  c.addEventListener('pointermove', aim); c.addEventListener('pointerdown', aim);
+  c.addEventListener('keydown', e => { const d = { ArrowLeft: -.12, ArrowRight: .12 }[e.key]; if (d) { e.preventDefault(); tx = Math.min(.95, Math.max(.05, tx + d)); } });
+  const text = () => { $('#game-score').textContent = score; $('#game-time').textContent = Math.ceil(left); };
+  function draw() {
+    g.clearRect(0, 0, W, H); const s = cw(), top = H - s * .98;
+    for (const b of fall) { g.save(); g.translate(b.x * W, b.y); g.rotate(b.r); if (im.complete) g.drawImage(im, b.k * 160, 0, 160, 160, -b.s / 2, -b.s / 2, b.s, b.s); g.restore(); }
+    if (cup.complete) { g.save(); g.translate(x * W, H - 4); g.rotate((tx - x) * .7); g.scale(1 + squash * .12, 1 - squash * .14); g.drawImage(cup, -s / 2, -s, s, s); g.restore(); }
+    g.textAlign = 'center'; g.font = '30px "Bagel Fat One"'; for (const o of pops) { g.globalAlpha = Math.max(0, 1 - o.t); g.fillStyle = '#2a0f08'; g.fillText(o.w, o.x, top - o.t * 60); } g.globalAlpha = 1;
+  }
+  function tick(n) {
+    const dt = Math.min(.04, (n - last) / 1000); last = n; if (!game.isConnected || left <= 0) return;
+    left = Math.max(0, left - dt); x += (tx - x) * Math.min(1, dt * 14); squash *= 1 - dt * 7; next -= dt;
+    if (next < 0) { next = .34 + Math.random() * .3; fall.push({ x: .07 + Math.random() * .86, y: -40, v: 120 + Math.random() * 90, r: Math.random() * 6, w: (Math.random() - .5) * 7, s: 44 + Math.random() * 16, k: Math.random() < .2 ? 3 : Math.random() * 3 | 0 }); }
+    const s = cw(), rim = H - s * .93;
+    fall = fall.filter(b => {
+      const was = b.y; b.v += 330 * dt; b.y += b.v * dt; b.r += b.w * dt;
+      if (was < rim && b.y >= rim && Math.abs(b.x - x) * W < s * .52) { const bad = b.k === 3; score = Math.max(0, score + (bad ? -2 : 1)); squash = 1; pops.push({ x: b.x * W, t: 0, w: bad ? '-2' : '+1' }); return false; }
+      return b.y < H + 40;
+    });
+    pops = pops.filter(o => (o.t += dt * 1.6) < 1); text(); draw();
+    if (left > 0) return requestAnimationFrame(tick);
+    const today = new Date().toDateString(), won = score >= GOAL, had = store.get('won') === today;
+    if (won && !had) { store.set('won', today); store.set('stamps', Math.min(8, store.get('stamps', 3) + 1)); document.dispatchEvent(new Event('fluid:stamps')); }
+    $('#game-text').textContent = !won ? `${score} beans. You need ${GOAL} for a stamp, so go again.` : had ? `${score} beans! You already won today's stamp, but nice hands.` : `${score} beans! One stamp is on your card.`;
+    go.hidden = false; go.textContent = 'Play again';
+  }
+  go.addEventListener('click', () => { score = 0; left = 20; fall = []; pops = []; next = 0; last = performance.now(); go.hidden = true; $('#game-text').textContent = 'Catch the roasted ones. Green beans cost you two.'; c.focus({ preventScroll: true }); requestAnimationFrame(tick); });
+  im.onload = cup.onload = draw; left = 0;
+}
 }

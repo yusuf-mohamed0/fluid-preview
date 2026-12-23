@@ -1,6 +1,5 @@
 @font-face{font-family:"Bagel Fat One";src:url(../fonts/bagel.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(../fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-@view-transition{navigation:auto}
 :root{--ink:#2a0f08;--milk:#fff6e6;--gut:clamp(18px,4vw,64px);--fat:"Bagel Fat One","Arial Rounded MT Bold","Arial Black",sans-serif}
 *{box-sizing:border-box;margin:0;min-width:0}
 [hidden]{display:none!important}
@@ -154,6 +153,24 @@ dialog{border:0;padding:0;background:none;color:var(--ink);max-width:none;max-he
 
 .js .rv{opacity:0;transform:translateY(50px);transition:opacity .6s,transform .8s cubic-bezier(.2,1.3,.4,1)}.js .rv.shown{opacity:1;transform:none}
 
+/* coffee pointer: a bean, and a cup over anything you can press */
+@media (hover:hover) and (pointer:fine){
+  html{cursor:url(../3d/cursor-bean.png) 7 5,auto;cursor:image-set(url(../3d/cursor-bean.png) 1x,url(../3d/cursor-bean@2x.png) 2x) 7 5,auto}
+  a,button,summary,label,select,input[type=range]{cursor:url(../3d/cursor-cup.png) 20 20,pointer;cursor:image-set(url(../3d/cursor-cup.png) 1x,url(../3d/cursor-cup@2x.png) 2x) 20 20,pointer}
+  button:disabled{cursor:not-allowed}
+}
+main{outline:0;transition:opacity .3s}.leaving main,.leaving .foot{opacity:0;pointer-events:none}.foot{transition:opacity .3s}
+.head .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end;gap:4vw}.head .in>:only-child{grid-column:1/-1}
+.art{display:flex;justify-content:center;align-items:end;margin-bottom:-4vh}.a{width:100%;max-width:min(400px,52vh);height:auto;animation:bob 6s ease-in-out infinite}.a:not(:only-child){width:62%;max-width:min(300px,44vh)}.a+.a{margin-left:-14%;animation-delay:-2.6s;animation-duration:7s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-22px) rotate(3deg)}}
+.four{grid-template-columns:repeat(4,1fr)}#most .solid{background:var(--milk)!important}
+.steam{position:relative;justify-self:end;width:100%;max-width:720px}.steam canvas{display:block;position:relative}
+.steam i{position:absolute;z-index:1;left:38%;top:6%;width:13%;height:42%;border-radius:50%;background:linear-gradient(transparent,rgb(255 246 230/.34) 60%,transparent);filter:blur(13px);animation:steam 5s ease-in-out infinite;pointer-events:none}.steam i:nth-child(2){left:48%;animation-delay:-1.8s}.steam i:nth-child(3){left:57%;animation-delay:-3.3s}
+@keyframes steam{0%{transform:translateY(34%) scale(.7,.6);opacity:0}35%{opacity:1}100%{transform:translate(18%,-52%) scale(1.5,1.2) skewX(14deg);opacity:0}}
+.arena{position:relative;height:min(64vh,560px);background:var(--milk);border-radius:50px;overflow:hidden}.arena canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:none}.arena .btn{position:absolute;left:50%;top:42%;translate:-50% -50%;font-size:22px;padding:18px 40px}
+#pair{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;background:#ffd9b5;border-radius:26px;padding:12px 14px;margin-top:18px}#pair strong,#pair small{display:block}#pair .btn{padding:10px 16px;font-size:16px}
+.tools input{margin-left:auto}
+
 @media (max-width:1080px){.brew{grid-template-columns:1fr 1fr}#brew-steps{grid-column:1/-1}.path li{width:86%}.path li:nth-child(n+2){margin-left:calc(var(--i,1)*4%)}.path li:nth-child(5){margin-left:14%}}
 @media (max-width:960px){
   .toggle{display:block;position:relative;z-index:2}.bag,.logo{position:relative;z-index:2}
@@ -167,7 +184,9 @@ dialog{border:0;padding:0;background:none;color:var(--ink);max-width:none;max-he
   .float{font-size:38vw;line-height:.74;white-space:normal}.word{display:block}.word+.word{margin:0}
   .hero{min-height:82svh}
   .trio,.split .in,.branches,.fix,.talk,.bites{grid-template-columns:1fr}.trio{gap:30px;margin-top:50px}.bites{grid-template-columns:1fr 1fr}
-  .duo{grid-template-columns:1fr}#cup-seq{justify-self:center;margin:-4vh 0}.boat{display:none}
+  .duo{grid-template-columns:1fr}.steam{justify-self:center}#cup-seq{margin:-4vh 0}
+  .head .in{grid-template-columns:1fr;gap:10px}.art{margin:0 0 -30px;order:-1}.a,.a:not(:only-child){max-width:180px}.four{grid-template-columns:1fr 1fr}.tools input{margin:0}.arena{height:56vh}
+  .boat{display:none}
   .pick{grid-template-columns:1fr 1fr;gap:12px}.pick canvas{height:270px}.pick h3{font-size:31px}
   [data-gather]{height:46vh;order:-1}
   .bean{grid-template-columns:1fr;padding:26px}.bean .pack{width:46%;margin:auto}
@@ -178,5 +197,5 @@ dialog{border:0;padding:0;background:none;color:var(--ink);max-width:none;max-he
   .modal .sheet{grid-template-columns:1fr;gap:10px}.modal canvas{height:200px}
   .menu{grid-template-columns:1fr 1fr;gap:10px}.menu button{padding:18px 16px;border-radius:26px}.glass{width:100%}.menu strong{font-size:22px}.menu span{font-size:16px;line-height:1.35}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}@view-transition{navigation:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
 .head .lead{margin-top:1.4em}.lead+.btn{margin-top:26px}

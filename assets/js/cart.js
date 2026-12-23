@@ -1,6 +1,6 @@
 // Order drawer, kept in this browser only. Checkout is a demo: nothing is sent anywhere.
-import { CURRENCY } from './data.js';
-const $ = s => document.querySelector(s);
+import { CURRENCY, BITES } from './data.js';
+const $ = (s, r = document) => r.querySelector(s);
 export const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('fluid2-' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('fluid2-' + k, JSON.stringify(v)); } catch { /* private mode: keep going without saving */ } }
@@ -28,13 +28,17 @@ export const cart = {
         el('span', { className: 'cost', textContent: money(it.q * it.price) }));
     }));
     $('#cart-empty').hidden = n > 0; $('#cart-full').hidden = !n; $('#cart-sum').textContent = money(sum);
+    const pair = BITES.find(b => !items.some(i => i.name === b[1])), p = $('#pair'); p.hidden = !pair || !n;
+    if (pair) { $('img', p).src = `assets/3d/bites/${pair[0]}.webp`; $('strong', p).textContent = pair[1]; $('button', p).textContent = `Add, ${money(pair[2])}`; p.dataset.i = BITES.indexOf(pair); }
   }
 };
 $('.bag').addEventListener('click', () => { $('#cart-done').hidden = true; cart.paint(); box.showModal(); });
 box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+$('#pair button').addEventListener('click', () => { const b = BITES[$('#pair').dataset.i]; cart.add(b[1], 'From the oven', b[2]); });
 $('#cart-form').addEventListener('submit', e => {
   e.preventDefault();
   const n = items.reduce((a, i) => a + i.q, 0), s = Math.min(8, store.get('stamps', 3) + n); store.set('stamps', s);
   items = []; cart.save(); $('#cart-empty').hidden = true; $('#cart-done').hidden = false;
+  $('#cart-when').textContent = `Pick up: ${new FormData(e.target).get('branch')}, ${new FormData(e.target).get('when').toLowerCase()}.`;
   $('#cart-stamps').textContent = s >= 8 ? 'Your card is full: the next drink is free.' : `Your card now has ${s} of 8 stamps.`;
 });

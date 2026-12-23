@@ -122,6 +122,8 @@ export async function createFluid(canvas, light, still) {
     leap(n = 12, x) { let k = 0; for (const b of B) if (k < n && b.wet && (x === undefined || Math.abs(b.x - x) < W * .2)) { b.vy = -650 - R() * 550; b.vx += (R() - .5) * 400; b.wa = (R() - .5) * 16; b.wc = (R() - .5) * 16; b.wet = false; k++; } },
     // beans tossed up from a point, used when something is added to the order
     toss(x, y, n = 10) { for (let i = 0; i < n; i++) { const b = B[(R() * N) | 0]; Object.assign(b, { x, y, vx: (R() - .5) * 700, vy: -400 - R() * 500, wet: false, wa: (R() - .5) * 18, wc: (R() - .5) * 18, free: .9 }); } },
+    // a small drip shaken off the pointer
+    drip(x, y, vx) { if (!still) Object.assign(D[di = (di + 1) % DROPS], { x, y, vx: vx * 6 + (R() - .5) * 60, vy: -40 - R() * 80, s: 2 + R() * 3 }); },
     pourAt(x, y, s = .8) { Object.assign(pour, { on: s, x, y, tip: 0, tail: 0 }); },
     // f: boundary, colour (0..1 rgb), scroll delta, gather { x, y, r } | null, roast, pointer
     frame(dt, f) {
@@ -181,6 +183,13 @@ export async function createFluid(canvas, light, still) {
           if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx) * .6; } if (b.x > W - 8) { b.x = W - 8; b.vx = -Math.abs(b.vx) * .6; }
         }
         if (!still && f.px !== null) { const dx = b.x - f.px, dy = b.y - f.py, l = Math.hypot(dx, dy); if (l < 95) { const k = (95 - l) * 42 * dt / (l + 8); b.vx += dx * k; b.vy += dy * k; b.wc += dx * k * .02; } }
+        // keep words readable: beans bounce off the top of text and slide out from behind it
+        if (!f.gather && f.avoid) for (const r of f.avoid) {
+          const m = b.size * .6, L = r[0] - m, T = r[1] - m, X = r[2] + m, Y = r[3] + m; if (b.x < L || b.x > X || b.y < T || b.y > Y) continue;
+          if (!still && !b.wet && b.vy > 0 && b.y - T < Math.max(26, b.vy * dt * 2)) { b.y = T; b.vy *= -.42; b.vx += (b.x < (L + X) / 2 && L > 30 ? -1 : 1) * (60 + R() * 120); b.wc += b.vx * .02; continue; }
+          if (X - L > W * .72) { b.g = Math.max(.3, (b.g ?? 1) - dt * 8); continue; }
+          const left = X > W - 30 || (L > 30 && b.x - L < X - b.x); if (still) b.x = left ? L : X; else { b.vx += ((left ? L - 8 : X + 8) - b.x) * 60 * dt; b.vx = clamp(b.vx * (1 - 4 * dt), -1100, 1100); b.g = Math.max(.35, (b.g ?? 1) - dt * 6); }
+        }
         b.vy = clamp(b.vy, -1500, f.B > H ? 2400 : 1300);
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (!still) { b.a += b.wa * dt; b.b += b.wb * dt; b.c += b.wc * dt; }
