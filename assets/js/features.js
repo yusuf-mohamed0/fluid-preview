@@ -1,5 +1,5 @@
 // Page features. Each block only runs where its markup exists.
-import { ING, DRINKS, MOODS, BEANS, ROASTS, BRANCHES, BREWS } from './data.js';
+import { ING, DRINKS, MOODS, BEANS, ROASTS, BRANCHES, BREWS, BITES } from './data.js';
 import { Glass } from './glass.js';
 import { cart, store, money, el } from './cart.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +27,7 @@ if (dlg) {
   });
   form.addEventListener('submit', e => {
     e.preventDefault(); const f = new FormData(form);
-    cart.add(open.n, [f.get('size'), $('.milks', dlg).hidden ? '' : f.get('milk'), f.get('shot') && 'extra shot'].filter(Boolean).join(', '), price()); dlg.close();
+    cart.add(open.n, [f.get('size'), $('.milks', dlg).hidden ? '' : f.get('milk'), f.get('shot') && 'extra shot'].filter(Boolean).join(', '), price(), { from: $('canvas', dlg), kind: 'drink', layers: g.layers.map(l => l.k).concat(g.ice ? 'ice' : []) }); dlg.close();
   });
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 }
@@ -67,7 +67,7 @@ if (lab) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ing === 'ice') ice = !ice; else if (b.dataset.ing) mix.push(b.dataset.ing);
     else if (b.matches('.undo')) mix.pop(); else if (b.matches('.empty')) { mix = []; ice = false; }
-    else if (b.matches('.buy')) return cart.add(name(), $('.recipe', lab).textContent, cost(), b);
+    else if (b.matches('.buy')) return cart.add(name(), $('.recipe', lab).textContent, cost(), { from: $('canvas', lab), kind: 'drink', layers: [...mix, ...(ice ? ['ice'] : [])] });
     paint();
   }); paint();
 }
@@ -111,7 +111,7 @@ if (orbit) {
   orbit.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
   orbit.addEventListener('focusin', e => { const i = items.indexOf(e.target.closest('li')); if (i >= 0 && e.target.matches(':focus-visible')) go(Math.round(wrap(i - goal))); });
   $('.prev', sec).addEventListener('click', () => go(-1)); $('.next', sec).addEventListener('click', () => go(1));
-  take.addEventListener('click', () => { const b = BEANS[front]; cart.add(`${b.n} beans`, '250 g, Whole bean, just once', b.p, take); });
+  take.addEventListener('click', () => { const b = BEANS[front]; cart.add(`${b.n} beans`, '250 g, Whole bean, just once', b.p, { from: $('img', items[front]), kind: 'bag', color: b.i }); });
   show(1);
 }
 
@@ -138,14 +138,14 @@ if (menu) {
   q.addEventListener('input', paint);
   $('#surprise').addEventListener('click', () => { const on = $$('[data-drink]', menu).filter(b => !b.parentElement.hidden); on[Math.random() * on.length | 0]?.click(); });
 }
-$$('[data-bite]').forEach(b => b.addEventListener('click', () => cart.add(b.dataset.bite, 'From the oven', +b.dataset.p, b)));
+$$('[data-bite]').forEach(b => b.addEventListener('click', () => cart.add(b.dataset.bite, 'From the oven', +b.dataset.p, { from: $('img', b.parentElement), kind: BITES.find(x => x[1] === b.dataset.bite)[0] })));
 
 /* bean shop */
 $$('form[data-bean]').forEach(f => {
   const b = BEANS.find(x => x.id === f.dataset.bean), price = () => { const d = new FormData(f); return Math.round(b.p * (d.get('size') === '1 kg' ? 3.6 : 1) * (d.get('plan') === 'Every 2 weeks' ? .9 : 1)); };
   const paint = () => { $('.buy', f).textContent = `Add, ${money(price())}`; };
   f.addEventListener('change', paint); paint();
-  f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f); cart.add(`${b.n} beans`, `${d.get('size')}, ${d.get('grind')}, ${d.get('plan').toLowerCase()}`, price(), $('.buy', f)); });
+  f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f); cart.add(`${b.n} beans`, `${d.get('size')}, ${d.get('grind')}, ${d.get('plan').toLowerCase()}`, price(), { from: $('img', f.parentElement), kind: 'bag', color: b.i }); });
 });
 
 /* brew guide: amounts and timer */
