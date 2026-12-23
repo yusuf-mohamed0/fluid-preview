@@ -1,0 +1,151 @@
+// Page features. Each block only runs where its markup exists.
+import { ING, DRINKS, MOODS, BEANS, ROASTS, BRANCHES, BREWS } from './data.js';
+import { Glass } from './glass.js';
+import { cart, store, money, el } from './cart.js';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const drink = id => DRINKS.find(d => d.id === id);
+
+/* customise a drink */
+const dlg = $('#drink');
+let open = null;
+if (dlg) {
+  const g = new Glass($('canvas', dlg), calm), form = $('form', dlg);
+  const price = () => { const f = new FormData(form); return open.p + (f.get('size') === 'Large' ? 20 : 0) + (f.get('milk') === 'Oat milk' ? 25 : 0) + (f.get('shot') ? 30 : 0); };
+  const paint = () => {
+    const f = new FormData(form), oat = f.get('milk') === 'Oat milk', k = f.get('size') === 'Large' ? 1.12 : 1;
+    let l = open.l.map(([a, b]) => [oat && a === 'milk' ? 'oat' : a, b * k]);
+    if (f.get('shot')) { const i = l.findIndex(x => x[0] === 'espresso'); i < 0 ? l.splice(Math.max(1, l.length - 1), 0, ['espresso', 9]) : l = l.map((x, j) => j === i ? [x[0], x[1] + 8] : x); }
+    const sum = l.reduce((a, x) => a + x[1], 0); if (sum > 98) l = l.map(x => [x[0], x[1] * 98 / sum]);
+    g.set(l); $('.buy', dlg).textContent = `Add to order, ${money(price())}`;
+  };
+  form.addEventListener('change', paint);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-drink]'); if (!b) return;
+    open = drink(b.dataset.drink); form.reset(); $('h2', dlg).textContent = open.n; $('.about', dlg).textContent = open.d;
+    $('.milks', dlg).hidden = !open.l.some(x => x[0] === 'milk'); g.layers = []; dlg.showModal(); paint();
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault(); const f = new FormData(form);
+    cart.add(open.n, [f.get('size'), $('.milks', dlg).hidden ? '' : f.get('milk'), f.get('shot') && 'extra shot'].filter(Boolean).join(', '), price()); dlg.close();
+  });
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+}
+
+/* mood picker: recolours the whole section */
+const mood = $('#mood');
+if (mood) {
+  const g = new Glass($('canvas', mood), calm), bs = $$('.moods button', mood);
+  const pick = i => {
+    const m = MOODS[i], d = drink(m.drink); mood.dataset.bg = m.c; mood.style.setProperty('--bg', m.c);
+    bs.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); g.set(d.l);
+    $('h3', mood).textContent = d.n; $('.why', mood).textContent = m.w; $('.go', mood).dataset.drink = d.id; $('.go', mood).textContent = `Get it, ${money(d.p)}`;
+  };
+  bs.forEach((b, i) => b.addEventListener('click', () => pick(i))); pick(0);
+}
+
+/* build your own glass */
+const lab = $('#lab');
+if (lab) {
+  const g = new Glass($('canvas', lab), calm); let mix = ['berry', 'oat', 'espresso'], ice = false;
+  const size = () => mix.reduce((a, k) => a + ING[k].d, 0), cost = () => 25 + mix.reduce((a, k) => a + ING[k].p, 0);
+  const name = () => {
+    if (!mix.length) return 'An empty glass';
+    const first = { berry: 'Pink', matcha: 'Green', caramel: 'Golden', vanilla: 'Sunny', cocoa: 'Velvet', oat: 'Soft', milk: 'Milky', foam: 'Cloudy', tonic: 'Fizzy', water: 'Clear', espresso: 'Bold' };
+    const last = mix.length > 4 ? 'Tidal wave' : ice ? 'Iceberg' : mix.filter(k => k === 'espresso').length > 1 ? 'Riptide' : mix.includes('foam') ? 'Drift' : mix.includes('espresso') ? 'Current' : 'Ripple';
+    return `${first[mix.find(k => k !== 'espresso') || 'espresso']} ${last.toLowerCase()}`;
+  };
+  const paint = () => {
+    g.set([...mix.map(k => [k, ING[k].d]), ...(ice ? [['ice', 0]] : [])]);
+    $('.name', lab).textContent = name(); $('.recipe', lab).textContent = mix.length ? mix.map(k => ING[k].n).join(', ') + (ice ? ', ice' : '') : 'Tap an ingredient to pour it in.';
+    $$('[data-ing]', lab).forEach(b => { const k = b.dataset.ing; if (k === 'ice') b.setAttribute('aria-pressed', ice); else b.disabled = size() + ING[k].d > 98; });
+    $('.buy', lab).textContent = `Add to order, ${money(cost())}`; $('.buy', lab).disabled = !mix.length; $('.undo', lab).disabled = $('.empty', lab).disabled = !mix.length;
+  };
+  lab.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ing === 'ice') ice = !ice; else if (b.dataset.ing) mix.push(b.dataset.ing);
+    else if (b.matches('.undo')) mix.pop(); else if (b.matches('.empty')) { mix = []; ice = false; }
+    else if (b.matches('.buy')) return cart.add(name(), $('.recipe', lab).textContent, cost(), b);
+    paint();
+  }); paint();
+}
+
+/* roast dial: drives the 3D beans */
+const dial = $('#roast-dial');
+if (dial) {
+  const box = $('[data-gather]'), paint = () => {
+    const v = +dial.value, r = ROASTS.findLast(x => v >= x[0]); box.dataset.roast = v; dial.style.setProperty('--p', v + '%');
+    dial.setAttribute('aria-valuetext', r[1]); $('#roast-name').textContent = r[1]; $('#roast-text').textContent = r[2];
+  };
+  dial.addEventListener('input', paint); paint();
+}
+
+/* menu filters */
+const menu = $('#menu-list');
+if (menu) {
+  const q = $('#menu-search'), chips = $$('.filters button'); let tag = 'all';
+  const paint = () => {
+    let n = 0; const s = q.value.trim().toLowerCase();
+    for (const li of menu.children) { const ok = (tag === 'all' || li.dataset.t.split(' ').includes(tag)) && li.textContent.toLowerCase().includes(s); li.hidden = !ok; n += ok; }
+    $('#menu-none').hidden = n > 0; $('#menu-count').textContent = `${n} drinks`;
+  };
+  chips.forEach(c => c.addEventListener('click', () => { tag = c.dataset.tag; chips.forEach(x => x.setAttribute('aria-pressed', x === c)); paint(); }));
+  q.addEventListener('input', paint);
+}
+$$('[data-bite]').forEach(b => b.addEventListener('click', () => cart.add(b.dataset.bite, 'From the oven', +b.dataset.p, b)));
+
+/* bean shop */
+$$('form[data-bean]').forEach(f => {
+  const b = BEANS.find(x => x.id === f.dataset.bean), price = () => { const d = new FormData(f); return Math.round(b.p * (d.get('size') === '1 kg' ? 3.6 : 1) * (d.get('plan') === 'Every 2 weeks' ? .9 : 1)); };
+  const paint = () => { $('.buy', f).textContent = `Add, ${money(price())}`; };
+  f.addEventListener('change', paint); paint();
+  f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f); cart.add(`${b.n} beans`, `${d.get('size')}, ${d.get('grind')}, ${d.get('plan').toLowerCase()}`, price(), $('.buy', f)); });
+});
+
+/* brew guide: amounts and timer */
+const brew = $('#brewer');
+if (brew) {
+  let m = BREWS[0], cups = 2, t = 0, run = false, prev = 0;
+  const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, end = () => m.s.at(-1)[0];
+  const ring = $('.ring', brew), go = $('.start', brew);
+  const paint = () => {
+    const dose = m.dose * cups; $('#cups-n').textContent = cups; $('#dose').textContent = `${dose} g`; $('#water').textContent = `${dose * m.ratio} ml`; $('#ratio').textContent = `1 to ${m.ratio}`; $('#grind').textContent = m.g; $('#temp').textContent = m.temp;
+    $('#brew-steps').replaceChildren(...m.s.map(([a, n, d]) => el('li', {}, el('b', { textContent: time(a) }), el('div', {}, el('strong', { textContent: n }), el('p', { textContent: d })))));
+    $$('[data-brew]', brew).forEach(b => b.setAttribute('aria-pressed', b.dataset.brew === m.id)); clock();
+  };
+  const clock = () => {
+    $('.clock', brew).textContent = time(t); ring.style.setProperty('--p', Math.min(1, t / end()));
+    const i = m.s.findLastIndex(s => t >= s[0]); [...$('#brew-steps').children].forEach((li, k) => { li.classList.toggle('now', k === i && (run || t > 0)); li.classList.toggle('past', k < i); });
+    go.textContent = run ? 'Pause' : t >= end() ? 'Start again' : t ? 'Carry on' : 'Start timer';
+  };
+  const tick = n => { if (!run) return; t += Math.min(1.5, (n - prev) / 1000); prev = n; if (t >= end()) { t = end(); run = false; } clock(); if (run) requestAnimationFrame(tick); };
+  go.addEventListener('click', () => { if (t >= end()) t = 0; run = !run; prev = performance.now(); clock(); requestAnimationFrame(tick); });
+  $('.reset', brew).addEventListener('click', () => { run = false; t = 0; clock(); });
+  $$('[data-brew]', brew).forEach(b => b.addEventListener('click', () => { m = BREWS.find(x => x.id === b.dataset.brew); run = false; t = 0; paint(); }));
+  $('#less').addEventListener('click', () => { cups = Math.max(1, cups - 1); paint(); }); $('#more').addEventListener('click', () => { cups = Math.min(8, cups + 1); paint(); });
+  paint();
+}
+
+/* open now, in Cairo time */
+const badges = $$('[data-branch]');
+if (badges.length) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), h = +p.hour + p.minute / 60, at = x => `${x % 12 || 12} ${x % 24 < 12 ? 'am' : 'pm'}`;
+  badges.forEach(b => { const w = BRANCHES[b.dataset.branch].h, [o, c] = w[day], y = w[(day + 6) % 7][1] - 24, yes = (h >= o && h < c) || h < y; b.textContent = yes ? `Open now, until ${at(h < y ? y : c)}` : `Closed, opens ${at(h < o ? o : w[(day + 1) % 7][0])}`; b.classList.toggle('shut', !yes); });
+}
+
+/* table booking (demo) */
+const book = $('#booking');
+if (book) {
+  const d = new Date(), iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; $('[name=date]', book).min = iso(d); $('[name=date]', book).value = iso(new Date(d.getTime() + 864e5));
+  book.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(book); $('#booked').textContent = `Table for ${f.get('people')} at ${f.get('branch')}, ${f.get('date')} at ${f.get('time')}. This is a preview, so nothing was sent.`; $('#booked').hidden = false; $('#booked').focus(); });
+}
+
+/* stamp card */
+const card = $('#stamps');
+if (card) {
+  let n = store.get('stamps', 3);
+  const paint = () => { [...card.children].forEach((b, i) => { b.classList.toggle('on', i < n); b.setAttribute('aria-pressed', i < n); }); $('#stamp-text').textContent = n >= 8 ? 'Full card. Your next drink is on us.' : `${n} down, ${8 - n} to go.`; $('#stamp-reset').hidden = n < 8; };
+  [...card.children].forEach((b, i) => b.addEventListener('click', () => { n = i + 1 === n ? i : i + 1; store.set('stamps', n); paint(); document.dispatchEvent(new CustomEvent('fluid:toss', { detail: b })); }));
+  $('#stamp-reset').addEventListener('click', () => { n = 0; store.set('stamps', 0); paint(); }); paint();
+}

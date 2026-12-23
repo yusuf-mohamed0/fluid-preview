@@ -1,0 +1,40 @@
+// Order drawer, kept in this browser only. Checkout is a demo: nothing is sent anywhere.
+import { CURRENCY } from './data.js';
+const $ = s => document.querySelector(s);
+export const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('fluid2-' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('fluid2-' + k, JSON.stringify(v)); } catch { /* private mode: keep going without saving */ } }
+};
+export const money = n => `${CURRENCY} ${n}`;
+export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const box = $('#cart'), list = $('#cart-list');
+let items = store.get('cart', []);
+export const cart = {
+  add(name, note, price, from) {
+    const hit = items.find(i => i.name === name && i.note === note && i.price === price);
+    hit ? hit.q++ : items.push({ name, note, price, q: 1 });
+    this.save(); $('#say').textContent = `${name} added to your order`;
+    if (from) document.dispatchEvent(new CustomEvent('fluid:toss', { detail: from }));
+    const b = $('.bag'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+  },
+  save() { store.set('cart', items); this.paint(); },
+  paint() {
+    const n = items.reduce((a, i) => a + i.q, 0), sum = items.reduce((a, i) => a + i.q * i.price, 0);
+    $('.bag b').textContent = n; $('.bag').setAttribute('aria-label', `Your order, ${n} items`);
+    list.replaceChildren(...items.map((it, k) => {
+      const step = d => { it.q += d; if (it.q < 1) items.splice(k, 1); cart.save(); };
+      return el('li', {}, el('div', {}, el('strong', { textContent: it.name }), el('small', { textContent: it.note })),
+        el('div', { className: 'qty' }, el('button', { type: 'button', textContent: '−', ariaLabel: `One less ${it.name}`, onclick: () => step(-1) }), el('span', { textContent: it.q }), el('button', { type: 'button', textContent: '+', ariaLabel: `One more ${it.name}`, onclick: () => step(1) })),
+        el('span', { className: 'cost', textContent: money(it.q * it.price) }));
+    }));
+    $('#cart-empty').hidden = n > 0; $('#cart-full').hidden = !n; $('#cart-sum').textContent = money(sum);
+  }
+};
+$('.bag').addEventListener('click', () => { $('#cart-done').hidden = true; cart.paint(); box.showModal(); });
+box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+$('#cart-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = items.reduce((a, i) => a + i.q, 0), s = Math.min(8, store.get('stamps', 3) + n); store.set('stamps', s);
+  items = []; cart.save(); $('#cart-empty').hidden = true; $('#cart-done').hidden = false;
+  $('#cart-stamps').textContent = s >= 8 ? 'Your card is full: the next drink is free.' : `Your card now has ${s} of 8 stamps.`;
+});

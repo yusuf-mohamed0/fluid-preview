@@ -1,164 +1,72 @@
-import { nav } from './nav.js';
+import { cart } from './cart.js';
+import './features.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-const small = () => innerWidth <= 820;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, light = innerWidth < 820;
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
-/* ---------- story: words fill in as you scroll ---------- */
-const story = $('[data-words]');
-for (const node of [...story.childNodes]) {
-  if (node.nodeType === 1) { node.classList.add('w'); continue; }
-  const f = document.createDocumentFragment();
-  node.textContent.split(/(\s+)/).forEach(t => {
-    if (!t.trim()) return f.append(t);
-    const s = document.createElement('span'); s.className = 'w'; s.textContent = t; f.append(s);
-  });
-  node.replaceWith(f);
-}
-const words = $$('.w', story);
+/* phone menu */
+const top = $('.top'), toggle = $('.toggle');
+const setNav = o => { top.classList.toggle('open', o); toggle.setAttribute('aria-expanded', o); toggle.textContent = o ? 'Close' : 'Menu'; document.body.style.overflow = o ? 'hidden' : ''; };
+toggle.addEventListener('click', () => setNav(!top.classList.contains('open')));
+$$('.top nav a').forEach(a => a.addEventListener('click', () => setNav(false)));
+addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('open')) { setNav(false); toggle.focus(); } });
 
-/* ---------- what is in the cup ---------- */
-// parts: coffee, milk, foam, water
-const toMix = p => { const n = p.reduce((a, b) => a + b) || 1; return { milk: p[1] / n, foam: p[2] / n, water: p[3] / n, fill: clamp(.35 + n / 160) }; };
-const PARTS = ['Coffee', 'Milk', 'Foam', 'Water'];
-const buttons = $$('#drink-list button');
-const percent = p => { const n = p.reduce((a, b) => a + b) || 1; return p.map(v => v / n * 100); };
-const drinks = buttons.map(b => ({ name: $('.n', b).textContent, parts: percent(b.dataset.mix.split(',').map(Number)) }));
-// what the cup holds in the scenes that are not tied to the drinks list
-const SCENE = { espresso: [100, 0, 0, 0], flatWhite: [35, 57, 8, 0], cappuccino: [33, 33, 34, 0], latte: [20, 70, 10, 0] };
-const scene = n => toMix(SCENE[n]);
-let picked = 0, stir = 0;
-buttons.forEach((b, i) => {
-  const bar = document.createElement('span'); bar.className = 'bar';
-  drinks[i].parts.forEach((v, k) => { if (v) { const s = document.createElement('i'); s.className = 'c' + k; s.style.flex = v; s.textContent = v >= 20 ? PARTS[k] : ''; s.title = PARTS[k]; bar.append(s); } });
-  b.append(bar);
-  const pick = () => { if (picked === i) return; picked = i; stir = 1; paint(); };
-  b.addEventListener('click', pick);
+/* content eases up as it arrives */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+$$('.rv').forEach(e => io.observe(e));
+
+/* the liquid follows the edge between two sections */
+const secs = $$('[data-bg]').map(el => ({ el, cur: rgb(el.dataset.bg), top: 0 }));
+const letters = $$('.float .b'), gatherEl = $('[data-gather]'), canvas = $('#fluid');
+let fluid = null, H = innerHeight, sy = scrollY, last = 0;
+const ptr = { x: null, y: 0, lx: 0, ly: 0 };
+function measure() { H = innerHeight; for (const s of secs) s.top = s.el.getBoundingClientRect().top + scrollY; letters.forEach(l => { l.style.transform = ''; const r = l.getBoundingClientRect(); l._x = r.left + r.width / 2; }); }
+function fit() { measure(); fluid?.resize(canvas.clientWidth, canvas.clientHeight); }
+addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { ptr.x = null; });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.x = null; });
+addEventListener('click', e => {
+  if (!fluid || calm || !e.clientX || e.target.closest('a,button,input,select,label,textarea,dialog,canvas,summary,.solid')) return;
+  fluid.pourAt(e.clientX, e.clientY); setTimeout(() => fluid.leap(7, e.clientX), 320);
 });
-const paint = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === picked));
-paint();
+document.addEventListener('fluid:toss', e => { const r = e.detail.getBoundingClientRect(); fluid?.toss(r.left + r.width / 2, r.top, 9); });
 
-const sliders = $$('#mixer input'), mixName = $('#mix-name');
-let own;
-function readMixer(e) {
-  const p = sliders.map(s => +s.value), n = p.reduce((a, b) => a + b), pct = p.map(v => v / n * 100);
-  sliders.forEach((s, i) => { s.style.setProperty('--p', (s.value - s.min) / (s.max - s.min) * 100 + '%'); s.previousElementSibling.textContent = Math.round(pct[i]) + '%'; });
-  own = toMix(p); own.fill = clamp(.25 + n / 26);
-  const best = !drinks.length ? '' : drinks.map(d => [d.parts.reduce((a, v, i) => a + (v - pct[i]) ** 2, 0), d.name]).sort((a, b) => a[0] - b[0])[0][1];
-  if (mixName.textContent !== best) mixName.textContent = best;
-  mixName.parentNode.hidden = !best;
-  if (e) stir = 1;
+/* the cup turns and tips towards you as you scroll: rendered frames on a canvas */
+const seq = $('#cup-seq');
+if (seq) {
+  const N = 40, g = seq.getContext('2d'), im = []; let shown = -1, cur = 0;
+  const draw = i => { let k = i; while (k > 0 && !im[k]?.ok) k--; if (!im[k]?.ok || k === shown) return; shown = k; g.clearRect(0, 0, seq.width, seq.height); g.drawImage(im[k], 0, 0, seq.width, seq.height); };
+  const load = i => { if (i >= N || im[i]) return; const m = im[i] = new Image(); m.onload = () => { m.ok = true; if (i === 0) draw(0); }; m.src = `assets/3d/cup/${String(i).padStart(2, '0')}.webp`; };
+  load(0);
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { for (let i = 0; i < N; i++) load(i); o.disconnect(); } }, { rootMargin: '900px' }).observe(seq);
+  const tick = () => { requestAnimationFrame(tick); const r = seq.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
+    const goal = Math.min(1, Math.max(0, (innerHeight - r.top - r.height * .35) / (innerHeight * .8))) * (N - 1); cur += (goal - cur) * (calm ? 1 : .12); draw(Math.round(cur)); };
+  requestAnimationFrame(tick);
 }
-sliders.forEach(s => s.addEventListener('input', readMixer)); readMixer();
-
-/* ---------- choreography ---------- */
-// x,y: position in the viewport (-1..1). s,w: max height / width. rx,ry,rz: rotation.
-const P = (x, y, s, w, rx, ry, rz, o = {}) => ({ x, y, s, w, rx, ry, rz, steam: 1, drops: 0, saucer: 0, ...o });
-const POSES = {
-  wide: {
-    hero: P(.04, -.08, .5, .4, .36, -.12, -.12, { drops: 1 }), story: P(.6, -.02, .56, .34, .92, .5, .16),
-    dayIn: P(-.48, -.02, .6, .4, .3, 5.9, -.06), dayOut: P(-.48, -.02, .6, .4, .42, 12.3, .08),
-    drinks: P(.57, -.04, .6, .34, .66, 12.75, .06), mix: P(-.5, -.04, .62, .38, .74, 12.4, -.1),
-    visit: P(.52, -.12, .58, .38, .42, 12.2, .14), foot: P(.02, .02, .4, .4, .3, 12.46, 0, { saucer: 1 })
-  },
-  tall: {
-    hero: P(.02, -.2, .4, .74, .42, -.15, -.12, { drops: 1 }), story: P(.12, -.42, .36, .66, .85, .5, .14),
-    dayIn: P(0, .3, .36, .68, .34, 5.9, -.06), dayOut: P(0, .3, .36, .68, .42, 12.3, .08),
-    drinks: P(0, .5, .27, .6, .72, 12.75, .04), mix: P(0, .5, .27, .6, .74, 12.4, -.08),
-    visit: P(.1, -.5, .34, .66, .42, 12.2, .12), foot: P(0, .16, .3, .6, .32, 12.46, 0, { saucer: 1 })
-  }
-};
-const DAY = [['#54301f', 'espresso'], ['#96431f', 'flatWhite'], ['#4b1f33', 'cappuccino'], ['#141a33', 'latte']];
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const day = $('#day'), chapters = $$('.chapter'), ghost = $('#ghost'), bar = $('#day-bar');
-let stops = [], tints = [], dayTop = 0, dayLen = 1, storyTop = 0, storyH = 1, drinksTop = 0, mixTop = 0, vh = 1, max = 1;
-
-function measure() {
-  vh = innerHeight; max = document.documentElement.scrollHeight - vh;
-  const top = e => e.getBoundingClientRect().top + scrollY, set = POSES[small() ? 'tall' : 'wide'];
-  stops = []; tints = [];
-  // a section holds its pose from the moment it is settled until it starts to leave
-  const hold = (pose, bg, a, b) => { a = clamp(a, 0, max); b = clamp(Math.max(a, b), 0, max); stops.push([a, set[pose]], [b, set[pose]]); tints.push([a, bg], [b, bg]); };
-  for (const e of $$('[data-pose]')) {
-    if (e.id === 'drinks') {
-      dayTop = top(day); dayLen = day.offsetHeight - vh;
-      stops.push([dayTop - vh * .1, set.dayIn], [dayTop + dayLen, set.dayOut]);
-      DAY.forEach(([c], i) => tints.push([dayTop + dayLen * (i + .12) / 4, rgb(c)], [dayTop + dayLen * (i + .82) / 4, rgb(c)]));
-    }
-    const t = top(e), h = e.offsetHeight;
-    if (e.id === 'top') hold('hero', rgb(e.dataset.bg), 0, 0);
-    else hold(e.dataset.pose, rgb(e.dataset.bg), t - vh * .15, t + h - vh * .95);
-    if (e.id === 'story') { storyTop = top(story); storyH = story.offsetHeight; }
-    if (e.id === 'drinks') drinksTop = t; if (e.id === 'mix') mixTop = t;
-  }
-}
-function between(list, y, mixer) {
-  if (y <= list[0][0]) return list[0][1];
-  for (let i = 1; i < list.length; i++) if (y <= list[i][0]) {
-    const [a, A] = list[i - 1], [b, B] = list[i]; return mixer(A, B, b > a ? ease((y - a) / (b - a)) : 1);
-  }
-  return list.at(-1)[1];
-}
-const mixPose = (A, B, t) => { const o = {}; for (const k in A) o[k] = lerp(A[k], B[k], t); return o; };
-const mixRgb = (A, B, t) => A.map((v, i) => lerp(v, B[i], t));
-
-let lastY = -1, navY = 0, hour = '';
-function layout(y) {
-  if (y === lastY) return; lastY = y;
-  document.body.style.backgroundColor = `rgb(${between(tints, y, mixRgb).map(Math.round)})`;
-  const k = clamp((y + vh * .85 - storyTop) / (storyH + vh * .25)) * words.length;
-  words.forEach((w, i) => w.classList.toggle('on', i < k));
-  const p = (y - dayTop) / dayLen, q = clamp(p) * 4;
-  bar.style.transform = `scaleX(${clamp(p)})`;
-  chapters.forEach((c, i) => {
-    const l = q - i, inn = i ? clamp((l + .02) / .16) : 1, out = i < 3 ? 1 - clamp((l - .82) / .16) : 1, o = Math.min(inn, out);
-    c.style.opacity = o; c.style.visibility = o > .01 ? 'visible' : 'hidden';
-    c.style.translate = calm.matches ? '' : `0 ${(1 - inn) * 50 - (1 - out) * 50}px`;
-  });
-  const h = chapters[Math.min(3, Math.floor(q + .02))].dataset.hour;
-  if (h !== hour) ghost.textContent = hour = h;
-  ghost.style.opacity = .1 * clamp((p + .1) * 8) * clamp((1.1 - p) * 8);
-  if (Math.abs(y - navY) > 6) { nav.classList.toggle('away', y > navY && y > vh * .5 && !nav.classList.contains('open')); navY = y; }
-}
-function target(y) {
-  if (y > mixTop - vh * .5) return y > mixTop + vh * 1.1 ? scene('latte') : own;
-  if (y > drinksTop - vh * .5) return drinks[picked] ? toMix(drinks[picked].parts) : scene('flatWhite');
-  if (y > dayTop - vh * .3) return scene(DAY[clamp(Math.floor((y - dayTop) / dayLen * 4 + .1), 0, 3)][1]);
-  return scene('flatWhite');
-}
-
-/* ---------- frame loop ---------- */
-measure(); layout(scrollY);
-let cup = null, sy = scrollY, py = sy, last = 0, time = 0, liquid = { ...scene('flatWhite'), stir: 0 };
-const mouse = { x: 0, y: 0, sx: 0, sy: 0 }, canvas = $('#scene');
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
-
-let size = '';
-function fit() {
-  measure(); lastY = -1; layout(scrollY);
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (cup && size !== w + 'x' + h) { size = w + 'x' + h; cup.resize(w, h); }
-}
-addEventListener('resize', fit); new ResizeObserver(fit).observe($('#main')); document.fonts?.ready.then(fit);
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min((now - last) / 1000, .05); last = now;
-  const y = scrollY, still = calm.matches; layout(y);
-  if (!cup) return;
-  sy = still ? y : lerp(sy, y, 1 - Math.exp(-dt * 7));
-  const vel = clamp((sy - py) / Math.max(dt, .008) / 260, -9, 9); py = sy;
-  if (!still) time += dt;
-  mouse.sx = lerp(mouse.sx, mouse.x, .06); mouse.sy = lerp(mouse.sy, mouse.y, .06);
-  const goal = target(y), r = 1 - Math.exp(-dt * 4);
-  for (const k in goal) liquid[k] = lerp(liquid[k], goal[k], r);
-  stir = lerp(stir, 0, 1 - Math.exp(-dt * 1.6)); liquid.stir = still ? 0 : lerp(liquid.stir, stir, .12);
-  const pose = { ...between(stops, sy, mixPose) };
-  if (!still) { pose.ry += mouse.sx * .22; pose.rx += mouse.sy * .07; }
-  cup.render(pose, liquid, still ? { x: 0, y: 0 } : { x: (mouse.x - mouse.sx) * 5, y: vel }, time + 4, dt);
+  const dt = Math.min((now - last) / 1000, .04) || .016; last = now;
+  const y = scrollY, dy = y - sy; sy = y;
+  for (const s of secs) { const t = rgb(s.el.dataset.bg); s.cur = s.cur.map((c, i) => c + (t[i] - c) * Math.min(1, dt * 6)); }
+  let i = secs.findIndex((s, k) => k && s.top - y > -72); const end = i < 0; if (end) i = secs.length;
+  const up = secs[i - 1], down = secs[Math.min(i, secs.length - 1)];
+  document.body.style.backgroundColor = `rgb(${up.cur.map(c => Math.round(c * 255))})`;
+  let gather = null, roast = .72;
+  if (gatherEl) { const r = gatherEl.getBoundingClientRect(); if (r.top < H * .8 && r.bottom > H * .2) { gather = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) * .43 }; roast = +gatherEl.dataset.roast / 100; } }
+  const pvx = ptr.x === null ? 0 : ptr.x - ptr.lx, pvy = ptr.y - ptr.ly; ptr.lx = ptr.x ?? ptr.lx; ptr.ly = ptr.y;
+  fluid.frame(dt, { B: end ? 1e4 : down.top - y, color: down.cur, dy, gather, roast, px: ptr.x, py: ptr.y, pvx, pvy });
+  if (letters.length && y < H && !calm) letters.forEach(l => {
+    const on = i === 1, a = on ? fluid.surface(l._x) - (secs[1].top - y) : 0, b = on ? fluid.surface(l._x + 26) - fluid.surface(l._x - 26) : 0;
+    l._a = (l._a ?? 0) + (a - (l._a ?? 0)) * .14; l._b = (l._b ?? 0) + (b - (l._b ?? 0)) * .1;
+    l.style.transform = `translateY(${l._a.toFixed(1)}px) rotate(${(l._b * .32).toFixed(2)}deg)`;
+  });
 }
-requestAnimationFrame(frame);
-
-// The page is complete without the cup, so a missing WebGL or failed download never blocks it.
-import('./cup.js').then(m => { cup = m.createCup(canvas); fit(); }).catch(e => { canvas.remove(); console.warn('3D cup unavailable:', e.message); });
+// Without WebGL every section simply keeps its own flat colour.
+import('./fluid.js').then(m => m.createFluid(canvas, light, calm)).then(f => {
+  fluid = f; document.documentElement.classList.add('gl'); fit();
+  addEventListener('resize', fit); new ResizeObserver(measure).observe($('main')); document.fonts.ready.then(measure);
+  requestAnimationFrame(frame);
+  if (!calm && letters.length) setTimeout(() => { fluid.pourAt(innerWidth * .72, -20, 1.5); setTimeout(() => fluid.leap(16), 700); }, 900);
+}).catch(e => { canvas.remove(); console.warn('Liquid unavailable:', e.message); });
+cart.paint();

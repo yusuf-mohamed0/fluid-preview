@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal | Fluid</title>
+<meta name="claude:search" content="Preview website for Fluid, a coffee brand. Short reads on coffee: iced drinks, buying beans, and milk. Bold flat colours, realistic coffee beans floating on animated liquid.">
+<meta name="description" content="Short reads on coffee: iced drinks, buying beans, and milk.">
+<!-- Preview with sample content: remove this line at launch. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#c8b0ff">
+<meta property="og:title" content="Journal | Fluid"><meta property="og:description" content="Short reads on coffee: iced drinks, buying beans, and milk."><meta property="og:type" content="website"><meta property="og:image" content="https://yusuf-mohamed0.github.io/fluid-preview/assets/img/og.jpg">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fluid.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="fluid" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="logo" href="index.html">fluid</a>
+  <nav id="nav" aria-label="Main"><a href="menu.html">Menu</a><a href="beans.html">Beans</a><a href="brew.html">Brew</a><a href="story.html">Story</a><a href="rewards.html">Rewards</a><a href="journal.html" aria-current="page">Journal</a><a href="visit.html">Visit</a></nav>
+  <button class="bag" type="button" aria-label="Your order">Order <b>0</b></button>
+  <button class="toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+</header>
+<main id="main">
+<section class="s head" data-bg="#cfe86b" style="--bg:#cfe86b"><div class="in"><h1>Things we say across the bar</h1><p class="lead">Three short reads, one per sip.</p></div></section>
+<section class="s " data-bg="#fff6e6" style="--bg:#fff6e6"><div class="in"><div class="posts">
+  <article id="iced" class="post solid" style="background:#8fd3ff"><img class="glass" src="assets/3d/drinks/iced-latte.webp" width="420" height="560" alt="" loading="lazy" decoding="async"><div><h2>Why your iced coffee tastes like water</h2><p>Ice melts, and hot coffee melts it fast. Brew it stronger than you think, around half the water, and let the ice do the rest of the pouring.</p><p>Or skip the heat. Cold brew takes twelve hours but never needs rescuing.</p></div></article>
+  <article id="bag" class="post solid" style="background:#ffc53d"><img class="pack" src="assets/3d/bags/loose.webp" width="520" height="680" alt="" loading="lazy" decoding="async"><div><h2>How to read a bag of beans</h2><p>Look for a roast date, not a best-before. Then the process: washed tastes clean and bright, natural tastes fruity, honey sits in between.</p><p>The flavour notes aren't added. They are what the bean reminds people of, so yours may differ.</p></div></article>
+  <article id="milk" class="post solid" style="background:#ffa3cf"><img class="glass" src="assets/3d/drinks/cappuccino.webp" width="420" height="560" alt="" loading="lazy" decoding="async"><div><h2>Milk stops being sweet at 70°C</h2><p>Warm milk tastes sweeter up to about 65°C. Go further and it turns flat and eggy.</p><p>No thermometer? Hold the jug. When it gets too hot to keep your hand there, stop.</p></div></article></div></div></section>
+</main>
+<footer class="s foot milk" data-bg="#3a140a" style="--bg:#3a140a"><div class="in">
+  <p class="huge">Stay a while.<br>Or don't.</p>
+  <div class="foot-links"><div><a href="menu.html">Menu</a><a href="beans.html">Beans</a><a href="brew.html">Brew</a><a href="story.html">Story</a><a href="rewards.html">Rewards</a><a href="journal.html">Journal</a><a href="visit.html">Visit</a></div><div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="#main">Back to top</a></div></div>
+  <p class="fine">© 2026 Fluid. Preview site with sample drinks, prices and branches.</p>
+</div></footer>
+<dialog id="cart" class="drawer" aria-labelledby="cart-title"><div class="sheet"><div class="bar"><h2 id="cart-title">Your order</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <ul id="cart-list"></ul>
+  <div id="cart-empty"><p>Nothing here yet.</p><a class="btn" href="menu.html">Open the menu</a></div>
+  <form id="cart-form"><div id="cart-full"><fieldset><legend>Pick up from</legend><label class="opt"><input type="radio" name="branch" value="Fluid Riverside" checked><span>Fluid Riverside</span></label><label class="opt"><input type="radio" name="branch" value="Fluid Studio"><span>Fluid Studio</span></label><label class="opt"><input type="radio" name="branch" value="Fluid Drive"><span>Fluid Drive</span></label></fieldset><p class="total"><span>Total</span><strong id="cart-sum"></strong></p><button class="btn wide">Place sample order</button></div></form>
+  <div id="cart-done" hidden><p class="big">Poured!</p><p>This is a preview, so no order was sent and nothing was charged.</p><p id="cart-stamps"></p></div>
+</div></dialog>
+<dialog id="drink" class="modal" aria-labelledby="drink-title"><div class="sheet"><button type="button" class="x" data-close aria-label="Close">×</button><canvas></canvas><form><h2 id="drink-title"></h2><p class="about"></p>
+  <fieldset><legend>Size</legend><label class="opt"><input type="radio" name="size" value="Regular" checked><span>Regular</span></label><label class="opt"><input type="radio" name="size" value="Large"><span>Large</span></label></fieldset><fieldset class="milks"><legend>Milk</legend><label class="opt"><input type="radio" name="milk" value="Whole milk" checked><span>Whole milk</span></label><label class="opt"><input type="radio" name="milk" value="Oat milk"><span>Oat milk</span></label></fieldset>
+  <fieldset><legend>Extra</legend><label class="opt"><input type="checkbox" name="shot" value="1"><span>Extra shot</span></label></fieldset><button class="btn wide buy">Add</button></form></div></dialog>
+<p id="say" class="sr" aria-live="polite"></p>
+</body>
+</html>

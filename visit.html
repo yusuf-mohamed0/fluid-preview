@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visit | Fluid</title>
+<meta name="claude:search" content="Preview website for Fluid, a coffee brand. Fluid branches, opening hours and table booking. Bold flat colours, realistic coffee beans floating on animated liquid.">
+<meta name="description" content="Fluid branches, opening hours and table booking.">
+<!-- Preview with sample content: remove this line at launch. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#c8b0ff">
+<meta property="og:title" content="Visit | Fluid"><meta property="og:description" content="Fluid branches, opening hours and table booking."><meta property="og:type" content="website"><meta property="og:image" content="https://yusuf-mohamed0.github.io/fluid-preview/assets/img/og.jpg">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fluid.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="fluid" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="logo" href="index.html">fluid</a>
+  <nav id="nav" aria-label="Main"><a href="menu.html">Menu</a><a href="beans.html">Beans</a><a href="brew.html">Brew</a><a href="story.html">Story</a><a href="rewards.html">Rewards</a><a href="journal.html">Journal</a><a href="visit.html" aria-current="page">Visit</a></nav>
+  <button class="bag" type="button" aria-label="Your order">Order <b>0</b></button>
+  <button class="toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+</header>
+<main id="main">
+<section class="s head" data-bg="#8fd3ff" style="--bg:#8fd3ff"><div class="in"><h1>Pull up a chair</h1><p class="lead">Three branches, three moods. See who is open right now.</p></div></section>
+<section class="s short" data-bg="#fff6e6" style="--bg:#fff6e6"><div class="in"><div class="branches"><article class="branch solid rv" style="background:#ffc53d"><h3>Fluid Riverside</h3><p class="badge" data-branch="0">Most days 7 am to 12 am</p><p>12 Sample Street, Maadi, Cairo</p><p>Terrace, dog friendly, slow bar</p></article><article class="branch solid rv" style="background:#c8b0ff"><h3>Fluid Studio</h3><p class="badge" data-branch="1">Most days 8 am to 11 pm</p><p>48 Sample Street, Zamalek, Cairo</p><p>Quiet room, plugs everywhere, fast wifi</p></article><article class="branch solid rv" style="background:#9be8c4"><h3>Fluid Drive</h3><p class="badge" data-branch="2">Most days 6 am to 2 am</p><p>Sample Road, New Cairo</p><p>Drive-through, parking, open latest</p></article></div></div></section>
+<section class="s split" id="book" data-bg="#c8b0ff" style="--bg:#c8b0ff"><div class="in"><div><h2>Book a table</h2><p class="lead">For four or more, or just because you like a plan.</p></div><form id="booking"><label>Branch<select name="branch"><option>Fluid Riverside</option><option>Fluid Studio</option><option>Fluid Drive</option></select></label><div class="two"><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" value="18:00" required></label></div><div class="two"><label>People<input type="number" name="people" min="1" max="12" value="4" required></label><label>Name<input name="name" autocomplete="name" required></label></div><button class="btn wide">Book sample table</button><p id="booked" tabindex="-1" hidden></p></form></div></section>
+<section class="s short" data-bg="#ffc53d" style="--bg:#ffc53d"><div class="in"><h2>Good to know</h2><div class="faq"><details><summary>Can I bring my dog?</summary><p>Yes, on the Riverside terrace. Water bowls are by the door.</p></details><details><summary>Can I work from there?</summary><p>Fluid Studio is made for it: a quiet room, plugs at every seat and fast wifi.</p></details><details><summary>Do you have dairy-free milk?</summary><p>Oat milk is available in every milk drink.</p></details><details><summary>Do you host events?</summary><p>Yes, evenings at Riverside and Studio. Ask at the bar.</p></details></div></div></section>
+</main>
+<footer class="s foot milk" data-bg="#3a140a" style="--bg:#3a140a"><div class="in">
+  <p class="huge">Stay a while.<br>Or don't.</p>
+  <div class="foot-links"><div><a href="menu.html">Menu</a><a href="beans.html">Beans</a><a href="brew.html">Brew</a><a href="story.html">Story</a><a href="rewards.html">Rewards</a><a href="journal.html">Journal</a><a href="visit.html">Visit</a></div><div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="#main">Back to top</a></div></div>
+  <p class="fine">© 2026 Fluid. Preview site with sample drinks, prices and branches.</p>
+</div></footer>
+<dialog id="cart" class="drawer" aria-labelledby="cart-title"><div class="sheet"><div class="bar"><h2 id="cart-title">Your order</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <ul id="cart-list"></ul>
+  <div id="cart-empty"><p>Nothing here yet.</p><a class="btn" href="menu.html">Open the menu</a></div>
+  <form id="cart-form"><div id="cart-full"><fieldset><legend>Pick up from</legend><label class="opt"><input type="radio" name="branch" value="Fluid Riverside" checked><span>Fluid Riverside</span></label><label class="opt"><input type="radio" name="branch" value="Fluid Studio"><span>Fluid Studio</span></label><label class="opt"><input type="radio" name="branch" value="Fluid Drive"><span>Fluid Drive</span></label></fieldset><p class="total"><span>Total</span><strong id="cart-sum"></strong></p><button class="btn wide">Place sample order</button></div></form>
+  <div id="cart-done" hidden><p class="big">Poured!</p><p>This is a preview, so no order was sent and nothing was charged.</p><p id="cart-stamps"></p></div>
+</div></dialog>
+<dialog id="drink" class="modal" aria-labelledby="drink-title"><div class="sheet"><button type="button" class="x" data-close aria-label="Close">×</button><canvas></canvas><form><h2 id="drink-title"></h2><p class="about"></p>
+  <fieldset><legend>Size</legend><label class="opt"><input type="radio" name="size" value="Regular" checked><span>Regular</span></label><label class="opt"><input type="radio" name="size" value="Large"><span>Large</span></label></fieldset><fieldset class="milks"><legend>Milk</legend><label class="opt"><input type="radio" name="milk" value="Whole milk" checked><span>Whole milk</span></label><label class="opt"><input type="radio" name="milk" value="Oat milk"><span>Oat milk</span></label></fieldset>
+  <fieldset><legend>Extra</legend><label class="opt"><input type="checkbox" name="shot" value="1"><span>Extra shot</span></label></fieldset><button class="btn wide buy">Add</button></form></div></dialog>
+<p id="say" class="sr" aria-live="polite"></p>
+</body>
+</html>
