@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluid — Coffee that moves with you</title>
+<meta name="description" content="Fluid is a coffee bar that follows the rhythm of your day, from the first espresso to the last slow cup.">
+<!-- Client preview: remove this line when the real site launches. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15100d">
+<meta property="og:title" content="Fluid — Coffee that moves with you">
+<meta property="og:description" content="A coffee bar that follows the rhythm of your day.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://yusuf-mohamed0.github.io/fluid-preview/assets/img/og.jpg">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fluid.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="logo" viewBox="0 0 860 240">
+    <g fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M31 209V31H157M31 122H137"/><path d="M237 31V209H343"/><path d="M415 31V131a75 75 0 0 0 150 0V31"/><path d="M641 31V209"/><path d="M719 31H741a89 89 0 0 1 0 178H719Z"/>
+    </g>
+  </symbol>
+</svg>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="ghost" id="ghost" aria-hidden="true">07</div>
+
+<header class="nav">
+  <a class="nav-logo" href="#top" aria-label="Fluid, back to top"><svg aria-hidden="true"><use href="#logo"/></svg></a>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+  <nav id="nav-links" aria-label="Main">
+    <a href="#story">Story</a><a href="#day">The day</a><a href="#drinks">Drinks</a><a href="#mix">Mix yours</a><a class="pill" href="#visit">Visit</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" data-pose="hero" data-bg="#15100d">
+    <h1 class="sr">Fluid — coffee that moves with you</h1>
+    <svg class="wordmark" viewBox="0 0 860 240" aria-hidden="true">
+      <defs><mask id="letters" maskUnits="userSpaceOnUse" x="0" y="0" width="860" height="240"><use href="#logo" width="860" height="240" color="#fff"/></mask></defs>
+      <g mask="url(#letters)">
+        <rect width="860" height="240" fill="#4a2c1b"/>
+        <g class="rise"><path class="wave wave-b" fill="#c98a4f" d="M-430 14q107.500-28 215 0t215 0 215 0 215 0 215 0 215 0V400H-430Z"/><path class="wave" fill="#f3e6d2" d="M-430 26q107.500 28 215 0t215 0 215 0 215 0 215 0 215 0V400H-430Z"/></g>
+      </g>
+    </svg>
+    <div class="hero-foot">
+      <p class="tagline">Coffee that moves <em>with you.</em></p>
+      <a class="pill" href="#drinks">See the drinks</a>
+    </div>
+  </section>
+
+  <section class="story" id="story" data-pose="story" data-bg="#15100d">
+    <div class="col">
+      <p class="big" data-words>No two days pour the same. So we never locked ours into one shape. Come in fast, stay slow, sit alone, leave with <em>friends.</em></p>
+      <p class="body">Fluid is a coffee bar built around how you actually move through a day. The counter is quick when you are late. The corner table is quiet when you are not. The cup is right either way.</p>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div><span>Espresso</span><em>cortado</em><span>Flat white</span><em>cappuccino</em><span>Latte</span><em>americano</em><span>Mocha</span><em>macchiato</em></div><div><span>Espresso</span><em>cortado</em><span>Flat white</span><em>cappuccino</em><span>Latte</span><em>americano</em><span>Mocha</span><em>macchiato</em></div></div>
+
+  <section class="day" id="day" aria-labelledby="day-title">
+    <h2 class="sr" id="day-title">A day at Fluid</h2>
+    <div class="day-pin">
+      <article class="chapter" data-hour="07"><p class="time">Morning</p><h3>First <em>pour</em></h3><p>The city is still quiet. One short espresso at the counter, and the day has a direction.</p></article>
+      <article class="chapter" data-hour="12"><p class="time">Midday</p><h3>Sun <em>break</em></h3><p>Ten minutes outside with a flat white. Everything on your list will still be there.</p></article>
+      <article class="chapter" data-hour="18"><p class="time">Evening</p><h3>After <em>hours</em></h3><p>Laptops close, chairs move closer. A cappuccino turns into a second one.</p></article>
+      <article class="chapter" data-hour="22"><p class="time">Night</p><h3>Slow <em>finish</em></h3><p>Lights low, music up a little. Something milky, and nowhere else to be.</p></article>
+      <div class="track" aria-hidden="true"><i id="day-bar"></i><b>07</b><b>12</b><b>18</b><b>22</b></div>
+    </div>
+  </section>
+
+  <section class="drinks" id="drinks" data-pose="drinks" data-bg="#15100d" aria-labelledby="drinks-title">
+    <div class="col">
+      <h2 id="drinks-title">Pick one. <em>Watch it pour.</em></h2>
+      <p class="body">Choose a drink and the cup changes with it.</p>
+      <ul class="list" id="drink-list">
+        <li><button type="button" data-mix="100,0,0,0"><span class="n">Espresso</span><span class="d">Short, dark, straight to the point</span></button></li>
+        <li><button type="button" data-mix="80,0,20,0"><span class="n">Macchiato</span><span class="d">Espresso with a spoon of foam</span></button></li>
+        <li><button type="button" data-mix="50,45,5,0"><span class="n">Cortado</span><span class="d">Half coffee, half warm milk</span></button></li>
+        <li><button type="button" data-mix="35,57,8,0"><span class="n">Flat white</span><span class="d">Double shot under thin, silky milk</span></button></li>
+        <li><button type="button" data-mix="33,33,34,0"><span class="n">Cappuccino</span><span class="d">Equal parts coffee, milk and foam</span></button></li>
+        <li><button type="button" data-mix="20,70,10,0"><span class="n">Latte</span><span class="d">Mostly milk, very patient</span></button></li>
+        <li><button type="button" data-mix="30,0,0,70"><span class="n">Americano</span><span class="d">Espresso, opened up with hot water</span></button></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="mix" id="mix" data-pose="mix" data-bg="#2a1610" aria-labelledby="mix-title">
+    <div class="col">
+      <h2 id="mix-title">Or mix <em>your own.</em></h2>
+      <form id="mixer" onsubmit="return false">
+        <label>Coffee <output for="m-coffee"></output><input id="m-coffee" type="range" min="1" max="10" value="4"></label>
+        <label>Milk <output for="m-milk"></output><input id="m-milk" type="range" min="0" max="10" value="5"></label>
+        <label>Foam <output for="m-foam"></output><input id="m-foam" type="range" min="0" max="10" value="1"></label>
+        <label>Water <output for="m-water"></output><input id="m-water" type="range" min="0" max="10" value="0"></label>
+      </form>
+      <p class="result" aria-live="polite">Closest to a <strong id="mix-name">flat white</strong></p>
+    </div>
+  </section>
+
+  <section class="visit" id="visit" data-pose="visit" data-bg="#15100d" aria-labelledby="visit-title">
+    <h2 id="visit-title">Drop in. <em>Stay loose.</em></h2>
+    <!-- Client details go here: address, hours, Instagram. -->
+    <dl>
+      <div><dt>Address</dt><dd>Announced soon</dd></div>
+      <div><dt>Hours</dt><dd>Announced soon</dd></div>
+      <div><dt>Instagram</dt><dd>Announced soon</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer class="foot" data-pose="foot" data-bg="#15100d">
+  <p class="tagline">See you <em>in the flow.</em></p>
+  <svg class="wordmark" viewBox="0 0 860 240" aria-hidden="true"><use href="#logo"/></svg>
+  <div class="foot-row"><span>© 2026 Fluid</span><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="#top">Back to top</a></div>
+</footer>
+<noscript><style>#scene,.ghost{display:none}</style></noscript>
+</body>
+</html>
